@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lịch rảnh tháng 12</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: lịch tháng 12 bên trái, bên phải là danh sách người rảnh của ngày đang chọn; trên điện thoại xếp thành một cột. */
+:root {
+  color-scheme: light;
+  --font: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bg: #f1f5f4;
+  --surface: #ffffff;
+  --ink: #14211f;
+  --muted: #566764;
+  --line: #d6e0de;
+  --accent: #0b7a6b;
+  --accent-ink: #ffffff;
+  --heat-max: 55%;
+  --warn: #9a4a00;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0e1614;
+    --surface: #16211f;
+    --ink: #e6efed;
+    --muted: #93a5a1;
+    --line: #2a3a37;
+    --accent: #3fc1ad;
+    --accent-ink: #06201c;
+    --heat-max: 38%;
+    --warn: #f0b36b;
+  }
+}
+
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 var(--font);
+  padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 24px; }
+
+.eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font-size: clamp(1.6rem, 4.4vw, 2.4rem); line-height: 1.15; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+.lead { margin: 10px 0 0; max-width: 60ch; color: var(--muted); }
+.statusbar { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
+.statusbar span { min-width: 0; }
+.statusbar .warn { color: var(--warn); }
+
+.namebox { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.namebox label { font-size: 13px; font-weight: 600; }
+.namebox input { flex: 1 1 200px; max-width: 320px; min-width: 0; font: inherit; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 9px; padding: 8px 11px; }
+.namebox input::placeholder { color: var(--muted); }
+.namebox input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
+
+.layout { display: grid; gap: 20px; align-items: start; }
+@media (min-width: 880px) { .layout { grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; } }
+
+.cal { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
+.cal-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin-bottom: 12px; }
+.cal-head h2 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+.cal-head .count { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.dow, .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.dow { margin-bottom: 6px; }
+.dow div { text-align: center; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--muted); }
+.dow div.we { color: var(--accent); }
+
+.day {
+  position: relative; display: block; width: 100%; min-height: 66px; padding: 7px 7px 6px;
+  text-align: left; font: inherit; color: var(--ink);
+  background: color-mix(in srgb, var(--accent) calc(var(--h, 0) * var(--heat-max)), var(--surface));
+  border: 1.5px solid var(--line); border-radius: 9px; cursor: pointer;
+}
+@media (prefers-reduced-motion: no-preference) { .day { transition: background-color .15s, border-color .15s; } }
+.day:hover { border-color: var(--muted); }
+.day:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.day.mine { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.day.is-focus { box-shadow: 0 0 0 2px var(--ink); }
+.day.mine.is-focus { box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 2px var(--ink); }
+.day .num { display: inline-block; font-size: 15px; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.day.we .num { color: var(--muted); }
+.day.today .num { background: var(--ink); color: var(--bg); border-radius: 999px; padding: 0 7px; }
+.day .tag { display: block; font-size: 10.5px; line-height: 1.2; color: var(--muted); margin-top: 1px; }
+.day .cnt { position: absolute; right: 7px; bottom: 6px; display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.day[data-c="0"] .cnt { visibility: hidden; }
+.day .tick { position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: none; align-items: center; justify-content: center; }
+.day.mine .tick { display: inline-flex; }
+.blank { min-height: 66px; }
+
+.legend { margin: 14px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 12.5px; color: var(--muted); }
+.legend .ramp { display: inline-flex; align-items: center; gap: 6px; }
+.legend .bar { width: 72px; height: 10px; border-radius: 3px; border: 1px solid var(--line); background: linear-gradient(90deg, var(--surface), color-mix(in srgb, var(--accent) var(--heat-max), var(--surface))); }
+.legend .you { display: inline-flex; align-items: center; gap: 6px; }
+.legend .you i { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+.side { display: grid; gap: 22px; min-width: 0; }
+.side h2 { margin: 0 0 4px; font-size: 1.05rem; font-weight: 600; }
+.side .sub { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.people { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.people li { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.people span { overflow-wrap: anywhere; }
+.people .me { color: var(--muted); font-size: 13px; }
+.best { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.best button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 12px; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 9px; cursor: pointer; text-align: left; }
+.best button:hover { border-color: var(--muted); }
+.best button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.best .d { font-weight: 600; }
+.best .n { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.empty { margin: 0; font-size: 13.5px; color: var(--muted); }
+[hidden] { display: none !important; }
+
+@media (max-width: 560px) {
+  .cal { padding: 12px 10px; }
+  .dow, .grid { gap: 4px; }
+  .day, .blank { min-height: 54px; padding: 5px 4px 4px; }
+  .day .num { font-size: 14px; }
+  .day.today .num { padding: 0 5px; }
+  .day .tag { display: none; }
+  .day .cnt { right: 4px; bottom: 4px; font-size: 11px; }
+  .day .tick { top: 4px; right: 4px; width: 15px; height: 15px; }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <p class="eyebrow">Tháng 12 · 2026</p>
+    <h1>Lịch rảnh tháng 12</h1>
+    <p class="lead">Nhập tên của bạn, rồi chạm vào những ngày bạn rảnh. Ai mở đường link này cũng thấy ngày nào đông người rảnh nhất.</p>
+    <div class="namebox">
+      <label for="myname">Tên của bạn</label>
+      <input id="myname" type="text" maxlength="40" autocomplete="name" placeholder="Ví dụ: Lan">
+    </div>
+    <div class="statusbar" aria-live="polite">
+      <span id="note">Đang tải…</span>
+      <span id="save"></span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="cal" aria-label="Lịch tháng 12 năm 2026">
+      <div class="cal-head">
+        <h2>Tháng 12 năm 2026</h2>
+        <span class="count" id="count"></span>
+      </div>
+      <div class="dow" aria-hidden="true">
+        <div>T2</div><div>T3</div><div>T4</div><div>T5</div><div>T6</div><div class="we">T7</div><div class="we">CN</div>
+      </div>
+      <div class="grid" id="grid"></div>
+      <p class="legend">
+        <span class="ramp">Ít người <span class="bar"></span> Nhiều người</span>
+        <span class="you"><i></i> Ngày bạn đã chọn</span>
+      </p>
+    </section>
+
+    <aside class="side">
+      <section aria-labelledby="day-title">
+        <h2 id="day-title">Chọn một ngày</h2>
+        <p class="sub" id="day-sub"></p>
+        <ul class="people" id="day-people"></ul>
+        <p class="empty" id="day-empty">Chạm vào một ngày trên lịch để xem ai rảnh.</p>
+      </section>
+      <section aria-labelledby="best-title">
+        <h2 id="best-title">Nhiều người rảnh nhất</h2>
+        <ol class="best" id="best-list"></ol>
+        <p class="empty" id="best-empty">Chưa có ai chọn ngày.</p>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<script>
+(function () {
+  var YEAR = 2026, MONTH = 11, DAYS = 31;
+  var WD_FULL = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
+  var TAGS = { 25: "Noel", 31: "Cuối năm" };
+  var PERSON = '<svg viewBox="0 0 12 12" width="10" height="10" fill="currentColor" aria-hidden="true"><circle cx="6" cy="3.6" r="2.2"/><path d="M1.6 10.6c0-2.4 2-3.8 4.4-3.8s4.4 1.4 4.4 3.8z"/></svg>';
+  var CHECK = '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 6.2l2.4 2.4 4.6-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var gridEl = $("grid"), noteEl = $("note"), saveEl = $("save"), countEl = $("count"), nameEl = $("myname");
+  var titleEl = $("day-title"), subEl = $("day-sub"), peopleEl = $("day-people"), emptyEl = $("day-empty");
+  var bestEl = $("best-list"), bestEmptyEl = $("best-empty");
+
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function newToken() {
+    var a = new Uint8Array(16);
+    window.crypto.getRandomValues(a);
+    return Array.prototype.map.call(a, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+  }
+
+  var token = lsGet("lr_token");
+  if (!token || !/^[a-f0-9]{32}$/.test(token)) { token = newToken(); lsSet("lr_token", token); }
+
+  var myName = lsGet("lr_name") || "";
+  nameEl.value = myName;
+  var nameTouched = false;
+  var mine = new Set();
+  var others = [];
+  var mePid = null;
+  var focus = null;
+  var dirty = false, saving = false, failed = false, saveTimer = null;
+
+  var firstDow = new Date(YEAR, MONTH, 1).getDay();
+  var lead = (firstDow + 6) % 7;
+  var now = new Date();
+  var todayD = (now.getFullYear() === YEAR && now.getMonth() === MONTH) ? now.getDate() : 0;
+
+  var cells = [];
+  for (var i = 0; i < lead; i++) { var b = document.createElement("div"); b.className = "blank"; gridEl.appendChild(b); }
+  for (var d = 1; d <= DAYS; d++) {
+    var wd = new Date(YEAR, MONTH, d).getDay();
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "day" + (wd === 0 || wd === 6 ? " we" : "") + (d === todayD ? " today" : "");
+    btn.dataset.d = String(d);
+    btn.innerHTML = '<span class="num"></span>' + (TAGS[d] ? '<span class="tag"></span>' : "") +
+      '<span class="cnt" aria-hidden="true">' + PERSON + '<span class="n"></span></span><span class="tick">' + CHECK + "</span>";
+    btn.querySelector(".num").textContent = String(d);
+    if (TAGS[d]) btn.querySelector(".tag").textContent = TAGS[d];
+    gridEl.appendChild(btn);
+    cells[d] = btn;
+  }
+
+  function hasName() { return myName.trim().length > 0; }
+  function counts() {
+    var c = new Array(DAYS + 1).fill(0);
+    others.forEach(function (p) { p.days.forEach(function (d) { c[d]++; }); });
+    mine.forEach(function (d) { c[d]++; });
+    return c;
+  }
+  function responders() {
+    var n = 0;
+    others.forEach(function (p) { if (p.days.length) n++; });
+    if (mine.size) n++;
+    return n;
+  }
+  function bestDays() {
+    var c = counts(), out = [];
+    for (var d = 1; d <= DAYS; d++) if (c[d] > 0) out.push({ d: d, n: c[d] });
+    out.sort(function (a, b) { return b.n - a.n || a.d - b.d; });
+    return out;
+  }
+  function dayLabel(d) { return WD_FULL[new Date(YEAR, MONTH, d).getDay()] + ", " + d + " tháng 12"; }
+
+  function renderGrid() {
+    var c = counts(), max = Math.max(1, Math.max.apply(null, c));
+    for (var d = 1; d <= DAYS; d++) {
+      var el = cells[d], n = c[d], m = mine.has(d);
+      el.style.setProperty("--h", String(n / max));
+      el.dataset.c = String(n);
+      el.querySelector(".n").textContent = String(n);
+      el.classList.toggle("mine", m);
+      el.classList.toggle("is-focus", d === focus);
+      el.setAttribute("aria-pressed", m ? "true" : "false");
+      el.setAttribute("aria-label", dayLabel(d) + ", " + n + " người rảnh" + (m ? ", bạn đã chọn" : ""));
+    }
+    var r = responders();
+    countEl.textContent = r ? r + " người đã chọn ngày" : "Chưa có ai chọn";
+  }
+
+  function renderBest() {
+    var list = bestDays().slice(0, 4);
+    bestEl.replaceChildren();
+    bestEmptyEl.hidden = list.length > 0;
+    list.forEach(function (it) {
+      var li = document.createElement("li");
+      var b = document.createElement("button");
+      b.type = "button";
+      var s1 = document.createElement("span"); s1.className = "d"; s1.textContent = dayLabel(it.d);
+      var s2 = document.createElement("span"); s2.className = "n"; s2.textContent = it.n + " người";
+      b.appendChild(s1); b.appendChild(s2);
+      b.addEventListener("click", function () { focus = it.d; renderAll(); });
+      li.appendChild(b);
+      bestEl.appendChild(li);
+    });
+  }
+
+  function renderPanel() {
+    peopleEl.replaceChildren();
+    if (focus == null) {
+      titleEl.textContent = "Chọn một ngày";
+      subEl.textContent = "";
+      emptyEl.textContent = "Chạm vào một ngày trên lịch để xem ai rảnh.";
+      emptyEl.hidden = false;
+      return;
+    }
+    var list = [];
+    if (mine.has(focus)) list.push({ name: myName.trim() || "Bạn", me: true });
+    others.forEach(function (p) { if (p.days.indexOf(focus) !== -1) list.push({ name: p.name || "Một người", me: false }); });
+    titleEl.textContent = dayLabel(focus);
+    subEl.textContent = list.length ? list.length + " người rảnh" : "";
+    emptyEl.textContent = "Chưa ai chọn ngày này.";
+    emptyEl.hidden = list.length > 0;
+    list.forEach(function (it) {
+      var li = document.createElement("li");
+      var sp = document.createElement("span");
+      sp.textContent = it.name;
+      li.appendChild(sp);
+      if (it.me) { var me = document.createElement("span"); me.className = "me"; me.textContent = "(bạn)"; li.appendChild(me); }
+      peopleEl.appendChild(li);
+    });
+  }
+
+  function renderAll() { renderGrid(); renderBest(); renderPanel(); updateNote(); }
+
+  function setSave(text, warn) { saveEl.textContent = text; saveEl.className = warn ? "warn" : ""; }
+  function updateNote() {
+    if (!hasName()) { noteEl.textContent = "Nhập tên của bạn ở ô phía trên, rồi chạm vào ngày bạn rảnh."; noteEl.className = "warn"; }
+    else { noteEl.textContent = "Chạm vào ngày để đánh dấu bạn rảnh. Chạm lần nữa để bỏ chọn."; noteEl.className = ""; }
+  }
+
+  function queueSave() {
+    if (!hasName()) return;
+    dirty = true; failed = false;
+    setSave("Đang lưu…", false);
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flush, 500);
+  }
+  async function flush() {
+    if (saving || !dirty) return;
+    saving = true; dirty = false;
+    try {
+      var r = await fetch("/api/me", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: token, name: myName.trim(), days: Array.from(mine).sort(function (a, b) { return a - b; }) })
+      });
+      if (!r.ok) throw new Error("http " + r.status);
+      var j = await r.json();
+      mePid = j.pid;
+      lsSet("lr_name", myName);
+      setSave("Đã lưu", false);
+    } catch (e) {
+      failed = true; dirty = true;
+      setSave("Chưa lưu được. Chạm lại một ngày để thử lưu lần nữa.", true);
+    } finally {
+      saving = false;
+    }
+    if (dirty && !failed) flush();
+  }
+
+  async function fetchData() {
+    try {
+      var r = await fetch("/api/data", { headers: { "X-Token": token }, cache: "no-store" });
+      if (!r.ok) throw new Error("http " + r.status);
+      var j = await r.json();
+      mePid = j.me;
+      var meRec = null;
+      others = [];
+      (j.people || []).forEach(function (p) {
+        var days = Array.isArray(p.days) ? p.days.filter(function (n) { return Number.isInteger(n) && n >= 1 && n <= DAYS; }) : [];
+        var rec = { pid: String(p.pid), name: String(p.name || ""), days: days };
+        if (mePid && rec.pid === mePid) meRec = rec; else others.push(rec);
+      });
+      if (meRec && !dirty && !saving) {
+        mine = new Set(meRec.days);
+        if (!nameTouched && meRec.name) {
+          myName = meRec.name;
+          if (document.activeElement !== nameEl) nameEl.value = myName;
+        }
+      }
+      if (focus == null) { var bd = bestDays()[0]; if (bd) focus = bd.d; }
+      if (!dirty && !saving && !failed) setSave("", false);
+      renderAll();
+    } catch (e) {
+      setSave("Chưa kết nối được máy chủ. Kết quả có thể chưa mới nhất.", true);
+    }
+  }
+
+  gridEl.addEventListener("click", function (e) {
+    var el = e.target.closest(".day");
+    if (!el) return;
+    var d = Number(el.dataset.d);
+    focus = d;
+    if (!hasName()) {
+      nameEl.focus();
+    } else {
+      if (mine.has(d)) mine.delete(d); else mine.add(d);
+      queueSave();
+    }
+    renderAll();
+  });
+
+  nameEl.addEventListener("input", function () {
+    myName = nameEl.value.slice(0, 40);
+    nameTouched = true;
+    queueSave();
+    renderAll();
+  });
+
+  renderAll();
+  fetchData();
+  setInterval(function () { if (!document.hidden) fetchData(); }, 10000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) fetchData(); });
+})();
+</script>
+</body>
+</html>

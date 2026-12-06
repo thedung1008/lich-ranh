@@ -1,0 +1,16 @@
+{
+  "name": "lich-ranh-thang-12",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lịch tháng 12 để mọi người cùng chọn ngày rảnh",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
+  }
+}
